@@ -2,6 +2,7 @@ from flask import Flask
 from config import Config
 from extensions import db, jwt_manager, cors, migrate
 from .utils.error_handlers import registered_error_handlers
+from .models import Permission, User, EmailOTP, Role, TokenBlocklist, cleanup_expired_tokens
 
 def create_app(class_config: type[Config] = Config):
     app = Flask(__name__)
@@ -28,15 +29,11 @@ def create_app(class_config: type[Config] = Config):
     app.register_blueprint(perm_bp)
     app.register_blueprint(auth_bp)
 
-    from app.models.user import User
-    from app.models.permission import Permission
-    from app.models.role import Role
-    from app.models.token_blocklist import TokenBlocklist
-    from app.models.email_otp import EmailOTP
+    # Impoprt models for used flask db -> e.g. flask db init, flask db migrate -m "message to commit", flask db upgrade
+    User, Permission, Role, TokenBlocklist, EmailOTP
 
     registered_error_handlers(app)
     with app.app_context():
-        from app.models.token_blocklist import cleanup_expired_tokens
         cleanup_expired_tokens()
 
     return app
