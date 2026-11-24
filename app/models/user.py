@@ -1,10 +1,7 @@
-import re
-
 from extensions import db
 from datetime import datetime
 from werkzeug.security import generate_password_hash, check_password_hash
 from app.models.associations import user_roles
-
 
 class User(db.Model):
     __tablename__ = "users"
@@ -32,15 +29,6 @@ class User(db.Model):
 
     def check_password(self, password: str) -> bool:
         return check_password_hash(self.password_hash, password)
-
-    def has_role(self, role_name: str) -> bool:
-        return any(
-            role.name == role_name
-            for role in self.roles
-        )
-    
-    def has_permission(self, permission_code: str) -> bool:
-        return permission_code in self.get_permission_codes()
 
     def has_role(self, role_name: str) -> bool:
         return any(

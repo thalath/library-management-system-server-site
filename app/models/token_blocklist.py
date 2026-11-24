@@ -19,13 +19,11 @@ def check_if_token_revoked(jwt_header, jwt_payload):
 
     return token is not None
 
-
 def cleanup_expired_tokens():
     db.session.query(TokenBlocklist).filter(
         TokenBlocklist.type=="access",
         TokenBlocklist.created_at < datetime.now(timezone.utc) - timedelta(minutes=20)
     ).delete(synchronize_session=False)
-
 
     db.session.query(TokenBlocklist).filter(
         TokenBlocklist.type=="refresh",

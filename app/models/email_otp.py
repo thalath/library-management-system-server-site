@@ -1,6 +1,5 @@
 from datetime import datetime
 from extensions import db
-from typing import Dict, Any
 
 class EmailOTP(db.Model):
     __tablename__ = "email_otps"
