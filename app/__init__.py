@@ -2,7 +2,7 @@ from flask import Flask
 from config import Config
 from extensions import db, jwt_manager, cors, migrate
 
-from .utils.error_handlers import registered_errorhandlers
+from .utils import register_errorhandlers, get_favicon
 from .models import (
     Permission, User, EmailOTP, Role, TokenBlocklist,
     cleanup_expired_tokens, check_if_token_revoked
@@ -30,13 +30,15 @@ def create_app(class_config: type[Config] = Config):
     app.register_blueprint(perm_bp)
     app.register_blueprint(auth_bp)
 
-    from app.models.user import User
-    from app.models.permission import Permission
-    from app.models.role import Role
-    from app.models.token_blocklist import TokenBlocklist
-    from app.models.email_otp import EmailOTP
+    User
+    Permission
+    Role
+    TokenBlocklist
+    EmailOTP
 
-    registered_errorhandlers(app)
+    register_errorhandlers(app)
+    get_favicon(app)
+    
     with app.app_context():
         cleanup_expired_tokens()
 
