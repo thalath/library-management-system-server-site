@@ -26,22 +26,13 @@ def index():
                 "status": 404
             }), 404
             
-        return jsonify({
-            "message": "Role retrived, successfully.",
-            "Role": response.dump(roles),
-        }), 200
+        return jsonify(response.dump(roles)), 200
     
     except ValidationError as v_e:
         return jsonify({
             "mssage": "Invalid or missing fields",
             "errors": v_e.messages
         }), 422
-        
-    except Exception as e:
-        return jsonify({
-            "message": "retrives errors, Please try again later.",
-            "errors": e
-        }), 500
 
 @role_bp.get("detail/<int:role_id>")
 @jwt_required()
@@ -63,11 +54,6 @@ def detail(role_id: int):
             "message": "Invalid or missing fields",
             "errors": v_e.messages
         }), 422
-    except Exception as e:
-        return jsonify({
-            "message": "retrived error, Please check the errors and try again.",
-            "errors": e
-        }), 500
 
 @role_bp.post("/create")
 @jwt_required()
@@ -97,13 +83,6 @@ def create():
             "message": "Invalide or missing fields.",
             "errors": v_e.messages
         }), 422
-        
-    except Exception as e:
-        return jsonify({
-            "message": "Role errors, Please check the errors and try again.",
-            "errors": e
-        })
-    
 
 @role_bp.put("/edit/<int:role_id>")
 @jwt_required()
@@ -123,10 +102,7 @@ def edit(role_id: int):
         
         updated_role = RoleService.update(role, data, permission_ids)
         
-        return jsonify({
-            "message": "Role updated successfully.",
-            "Role": response.dump(updated_role)
-        }), 200
+        return jsonify(response.dump(updated_role)), 200
         
     except ValidationError as v_e:
         return jsonify({
