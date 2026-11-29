@@ -1,14 +1,14 @@
 import smtplib
 from datetime import datetime, timedelta
-from email.message import EmailMessage
 from typing import List, Optional
 
 from flask import current_app
 
+from email.message import EmailMessage
 from extensions import db
-from app.models.email_otp import EmailOTP
-from app.utils.otp import hash_otp, verify_otp_hash
-from app.repositories.user_repository import get_user_by_id
+from ..models import EmailOTP
+from ..utils.otp import hash_otp, verify_otp_hash
+from ..repositories import get_user_by_id
 
 
 class EmailOTPService:

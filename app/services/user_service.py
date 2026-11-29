@@ -1,8 +1,8 @@
-from extensions import db
-from app.models.user import User
 from typing import List, Optional
-from app.repositories.user_repository import get_all_users, get_user_by_id, add_user
-from app.repositories.role_repository import get_role_by_id
+from extensions import db
+
+from ..models import User
+from ..repositories import get_all_users, get_user_by_id, add_user, get_role_by_id
 
 class UserService:
     @staticmethod

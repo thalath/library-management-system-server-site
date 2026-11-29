@@ -1,7 +1,7 @@
-from marshmallow import Schema, validate, fields, validates, ValidationError, pre_load
-from ..repositories.permission_repository import filter_permissions_by_id
-from ..models.role import Role
 from sqlalchemy import func
+from marshmallow import Schema, validate, fields, validates, ValidationError, pre_load
+from ..repositories import filter_permissions_by_id
+from ..models.role import Role
 
 class RoleCreateSchema(Schema):
     

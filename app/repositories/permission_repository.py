@@ -1,5 +1,5 @@
 from extensions import db
-from app.models.permission import Permission
+from ..models import Permission
 
 def get_permission_by_id(perm_id: int):
     return Permission.query.get(perm_id)

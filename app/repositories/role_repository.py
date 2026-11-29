@@ -1,5 +1,5 @@
 from extensions import db
-from app.models.role import Role
+from ..models import Role
 
 def get_role_by_id(role_id: int):
     return db.session.get(Role, role_id)

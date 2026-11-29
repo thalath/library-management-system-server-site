@@ -1,7 +1,6 @@
 from marshmallow import Schema, fields, validate, ValidationError, validates, validates_schema, pre_load
 from ..models.user import User
-from ..repositories.user_repository import filter_user_by_email, filter_user_by_username
-from ..repositories.role_repository import get_role_by_id
+from ..repositories import filter_user_by_email, filter_user_by_username, get_role_by_id
 import re
 
 

@@ -1,9 +1,8 @@
-from app.models.role import Role
-from app.repositories.permission_repository import filter_permissions_by_id
-from app.repositories.role_repository import add_role, get_all_roles, get_role_by_id
-
-from typing import List, Optional
 from extensions import db
+from typing import List, Optional
+
+from ..models import Role
+from ..repositories import add_role, get_all_roles, get_role_by_id, filter_permissions_by_id
 
 class RoleService:
     @staticmethod

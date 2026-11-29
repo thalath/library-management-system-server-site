@@ -1,7 +1,7 @@
 from extensions import db
-from app.models.permission import Permission
 from typing import List, Optional
-from app.repositories.permission_repository import add_permission, get_all_permissions, get_permission_by_id
+from ..models import Permission
+from ..repositories import add_permission, get_all_permissions, get_permission_by_id
 
 class PermissionService:
 

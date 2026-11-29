@@ -4,10 +4,10 @@ from marshmallow import ValidationError
 
 from extensions import db
 from middleware.permission_extended import permission_required
-from app.schemas.role_schemas import RoleResponseSchema, RoleCreateSchema, RoleUpdateSchema
-from app.services.role_service import RoleService
-from app.repositories.permission_repository import filter_permissions_by_id
-from app.repositories.role_repository import get_role_by_id
+from ..schemas import RoleResponseSchema, RoleCreateSchema, RoleUpdateSchema
+from ..services import RoleService
+from ..repositories.permission_repository import filter_permissions_by_id
+from ..repositories.role_repository import get_role_by_id
 
 role_bp = Blueprint("roles", __name__, url_prefix="/roles")
 

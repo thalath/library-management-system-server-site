@@ -2,7 +2,12 @@ from flask import Flask
 from config import Config
 from extensions import db, jwt_manager, cors, migrate
 from .utils.error_handlers import registered_error_handlers
-from .models import Permission, User, EmailOTP, Role, TokenBlocklist, cleanup_expired_tokens
+from .models import (
+    Permission, User, EmailOTP, Role, TokenBlocklist,
+    cleanup_expired_tokens, check_if_token_revoked
+)
+
+from .routes import auth_bp, user_bp, role_bp, perm_bp
 
 def create_app(class_config: type[Config] = Config):
     app = Flask(__name__)
@@ -17,12 +22,7 @@ def create_app(class_config: type[Config] = Config):
         supports_credentials=True
     )
     
-    from app.models.token_blocklist import check_if_token_revoked
-
-    from app.routes.user_route import user_bp
-    from app.routes.role_route import role_bp
-    from app.routes.permission_route import perm_bp
-    from app.routes.auth_route import auth_bp
+    check_if_token_revoked
 
     app.register_blueprint(user_bp)
     app.register_blueprint(role_bp)

@@ -1,8 +1,7 @@
-from marshmallow import validate, Schema, validates, fields, pre_load, ValidationError
 from sqlalchemy import func
+from marshmallow import validate, Schema, validates, fields, pre_load, ValidationError
 
-from app.repositories.permission_repository import filter_permissions_by_name
-from app.models.permission import Permission
+from ..models import Permission
 
 class PermissionCreateSchema(Schema):
     

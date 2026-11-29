@@ -1,8 +1,6 @@
 from datetime import datetime
 from extensions import db
-from app.models.associations import role_permissions, user_roles
-from typing import Dict, Any
-
+from ..models.associations import role_permissions, user_roles
 
 class Role(db.Model):
     __tablename__ = "roles"

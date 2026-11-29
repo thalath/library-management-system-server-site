@@ -2,9 +2,9 @@ from flask import Blueprint, jsonify, request
 from flask_jwt_extended import jwt_required
 from marshmallow import ValidationError
 
-from app.services.user_service import UserService
+from ..services import UserService
+from ..schemas import UserCreateSchema, UserUpdateSchema, UserResponseSchema
 from middleware.permission_extended import permission_required
-from ..schemas.user_schema import UserCreateSchema, UserUpdateSchema, UserResponseSchema
 
 
 user_bp = Blueprint("users", __name__, url_prefix="/users")

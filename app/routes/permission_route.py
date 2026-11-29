@@ -2,10 +2,9 @@ from flask import Blueprint, jsonify, request
 from flask_jwt_extended import jwt_required
 from marshmallow import ValidationError
 
-from extensions import db
 from middleware.permission_extended import permission_required
-from app.services.permission_service import PermissionService
-from app.schemas.permission_schema import PermissionResponseSchema, PermissionCreateSchema, PermissionUpdateSchema
+from ..services import PermissionService
+from ..schemas import PermissionResponseSchema, PermissionCreateSchema, PermissionUpdateSchema
 
 perm_bp = Blueprint("permissions", __name__, url_prefix="/permissions")
 

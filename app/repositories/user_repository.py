@@ -1,4 +1,4 @@
-from app.models.user import User
+from ..models import User
 from extensions import db
 
 def get_user_by_id(user_id: int):

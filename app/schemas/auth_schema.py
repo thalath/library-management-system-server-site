@@ -1,6 +1,6 @@
 import re
 from marshmallow import fields, validate, validates, validates_schema, ValidationError, Schema
-from ..repositories.user_repository import filter_user_by_email
+from ..repositories import filter_user_by_email
 
 # ========= Strong password helper ================
 def strong_password(value):
