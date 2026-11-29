@@ -19,3 +19,4 @@ Werkzeug==3.1.9
 WTForms==3.2.2
 marshmallow==4.4.0
 pytest==9.2.0
+gunicorn==27.0.1
