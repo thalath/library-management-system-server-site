@@ -1,11 +1,11 @@
 from flask import request, jsonify
 
-def registered_error_handlers(app):
+def registered_errorhandlers(app):
 
     @app.errorhandler(404)
     def handle_error_not_found(error):
         return jsonify({
-            "messages": "This HTTP request URL not found.",
+            "messages": "This URL endpoint not found, Please check spelling and try again.",
             "error": "file not found.",
             "status": 404,
             "path": request.path,
