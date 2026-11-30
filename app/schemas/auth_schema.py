@@ -32,7 +32,7 @@ class LoginSchema(Schema):
     password = fields.String(
         required = True,
         load_only=True,
-        validate=validate.Length(min=8),
+        validate=[validate.Length(min=8), strong_password],
         error_messages={
             "required": "Password is required."
         }

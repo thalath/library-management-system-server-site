@@ -1,13 +1,14 @@
 from functools import wraps
 
 from flask import jsonify
-from flask_jwt_extended import get_jwt_identity
+from flask_jwt_extended import get_jwt_identity, jwt_required
 from app.models import User
 
 
 def permission_required(permission_code: str):
     def decorator(fn):
         @wraps(fn)
+        @jwt_required()
         def wrapper(*args, **kwargs):
             user_id = get_jwt_identity()
             user: User = None

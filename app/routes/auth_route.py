@@ -1,22 +1,19 @@
-from datetime import datetime, timedelta
+from datetime import timedelta
+from extensions import db
 
-from flask import Blueprint, jsonify, request, current_app
 from marshmallow import ValidationError
+from flask import Blueprint, jsonify, request, current_app
 from flask_jwt_extended import (jwt_required, create_access_token, 
                                 create_refresh_token, get_jwt_identity,
                                 decode_token, get_jwt, set_access_cookies,
                                 set_refresh_cookies, unset_jwt_cookies)
 
-from extensions import db
-from app.services.user_service import UserService
-from app.services.email_service import EmailOTPService
-from app.models.role import Role
-from app.models.token_blocklist import TokenBlocklist
-from app.schemas.auth_schema import LoginSchema, ForgetPasswordSchema, ResetPasswordSchema
-from app.repositories.user_repository import filter_user_by_email, get_user_by_id
-from app.utils.otp import generate_otp
-from app.schemas.user_schema import UserCreateSchema
-
+from ..services import UserService
+from ..services import EmailOTPService
+from ..models import TokenBlocklist, Role
+from ..schemas import LoginSchema, ForgetPasswordSchema, ResetPasswordSchema, UserCreateSchema
+from ..repositories import filter_user_by_email, get_user_by_id
+from ..utils import generate_otp
 
 auth_bp = Blueprint("auth", __name__, url_prefix="/auth")
 
@@ -269,7 +266,7 @@ def reset_password():
         
     except ValidationError as err:
         return jsonify({
-            "message": "Invalid or missing fields",
+            "message": "Invalid or missing JSON payload",
             "errors": err.messages
         }), 422
 

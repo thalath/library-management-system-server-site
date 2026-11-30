@@ -1,10 +1,19 @@
+
+# ================ .env data =================
 .venvPythons/
 .env*
 .env/
 .env.example
 
+
+# ==================== Python Environments  & cache ==================
 .venv
 .venv/*
 
 __pycache__
 .pytest_cache/
+
+
+# =================== IDE ===============
+.vscode
+.IDEA

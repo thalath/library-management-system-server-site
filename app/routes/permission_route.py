@@ -8,6 +8,29 @@ from ..schemas import PermissionResponseSchema, PermissionCreateSchema, Permissi
 
 perm_bp = Blueprint("permissions", __name__, url_prefix="/permissions")
 
+# ================ error response helpers ===================
+def _error_response(
+    status: int,
+    p_id: int=None,
+    error: ValidationError = None
+):
+    response = {}
+    if status == 404:
+        response = {
+            "message": f"Permission with id {p_id} was not found." if p_id else "Permission not found",
+            "error": "file not found.",
+            "status": status,
+            "path": request.path
+        }
+    if status == 422:
+        response = {
+            "message": "Invalid or missing JSON payload.",
+            "error": error.messages if error else "Invalid JSON payload.",
+            "status": 422,
+            "path": request.path
+        }
+    return response
+
 @perm_bp.get("/")
 @jwt_required()
 @permission_required("permission.view")
@@ -17,25 +40,12 @@ def index():
         response = PermissionResponseSchema(many=True)
         
         if not perms:
-            return jsonify({
-                "message": f"Permission not found.",
-                "status": 404
-            }), 404
+            return jsonify(_error_response(status=404)), 404
             
         return jsonify(response.dump(perms)), 200
     
     except ValidationError as v_e:
-        return jsonify({
-            "message": "Invalid or missing fields.",
-            "errors": v_e.messages,
-            "status": 422
-        }), 422
-        
-    except Exception as e:
-        return jsonify({
-            "message": "Exception Error, Please check error and try again.",
-            "status": str(e)
-        }), 500
+        return jsonify(_error_response(status=422, error=v_e)), 422
         
 
 @perm_bp.get("/detail/<int:perm_id>")
@@ -43,22 +53,11 @@ def index():
 @permission_required("permission.detail")
 def detail(perm_id: int):
     
-    try:
-        perm = PermissionService.get_by_id(perm_id)
-        response = PermissionResponseSchema()
-        if perm is None:
-            return jsonify({
-                "message": f"Permission with ID {perm_id} was not found.",
-                "status": 404
-            }), 404
-        return jsonify(response.dump(perm)), 200
-    
-    except Exception as e:
-        return jsonify({
-            "message": "Exception errors, Please check errors and try again.",
-            "errors": str(e),
-            "status": 500
-        }), 500
+    perm = PermissionService.get_by_id(perm_id)
+    response = PermissionResponseSchema()
+    if perm is None:
+        return jsonify(_error_response(status=404, p_id=perm_id)), 404
+    return jsonify(response.dump(perm)), 200
 
 @perm_bp.post("/create")
 @jwt_required()
@@ -66,28 +65,14 @@ def detail(perm_id: int):
 def create():
     try:
         schema = PermissionCreateSchema()
-        data = schema.load(
-            request.get_json(silent=True) or {}
-        )
+        data = schema.load(request.get_json())
         response = PermissionResponseSchema()
-        
         perm = PermissionService.create(data)
         
         return jsonify(response.dump(perm)), 201
     
     except ValidationError as v_e:
-        return jsonify({
-            "message": "Invalid or missinf fields, Please try again.",
-            "errors": v_e.messages,
-            "status": 422
-        }), 422
-        
-    except Exception as e:
-        return jsonify({
-            "message": "Exception errors, Please check error and try again.",
-            "status": 500,
-            "errors": str(e)
-        }), 500
+        return jsonify(_error_response(status=422, error=v_e)), 422
 
 
 @perm_bp.put("/edit/<int:perm_id>")
@@ -103,39 +88,23 @@ def edit(perm_id: int):
             request.get_json(silent=True) or {}
         )
 
-        if perm is None:
-            return jsonify({
-                "message": f"Permissio with ID {perm_id} was not found",
-                "status": 404
-            }), 404
+        if not perm:
+            return jsonify(_error_response(status=404, p_id=404)), 404
             
         new_perm = PermissionService.update(perm, data)
         return jsonify(response.dump(new_perm)), 200
     
     except ValidationError as err:
-        return jsonify({
-            "message": "Invalid or missing fields.",
-            "errors": err.messages,
-            "status": 422
-        }), 422
-        
-    except Exception as e:
-        return jsonify({
-            "message": "Exception Error, Please check error and try again,",
-            "errors": str(e),
-            "status": 500
-        }), 500
+        return jsonify(_error_response(status=422, error=err)), 422
+    
 
 @perm_bp.delete("/delete/<int:perm_id>")
 @jwt_required()
 @permission_required("permission.delete")
 def delete(perm_id: int):
     perm = PermissionService.get_by_id(perm_id)
-    if perm is None:
-        return jsonify({
-            "msg": f"Permission with ID: {perm_id} was not found",
-            "status": 404
-        }), 404
+    if not perm:
+        return jsonify(_error_response(status=404, p_id=perm_id)), 404
 
     PermissionService.delete(perm)
     return jsonify({

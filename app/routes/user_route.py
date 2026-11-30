@@ -6,103 +6,82 @@ from ..services import UserService
 from ..schemas import UserCreateSchema, UserUpdateSchema, UserResponseSchema
 from middleware.permission_extended import permission_required
 
-
 user_bp = Blueprint("users", __name__, url_prefix="/users")
 
+# ================ error response helpers ===================
+def _error_response(
+    status: int,
+    u_id: int=None,
+    error: ValidationError = None
+):
+    response = {}
+    if status == 404:
+        response = {
+            "message": f"User with id {u_id} was not found." if u_id else "User not found",
+            "error": "file not found.",
+            "status": status,
+            "path": request.path
+        }
+    if status == 422:
+        response = {
+            "message": "Invalid or missing JSON payload.",
+            "error": error.messages if error else "Invalid JSON payload.",
+            "status": 422,
+            "path": request.path
+        }
+    return response
+
 @user_bp.get("/")
-@jwt_required()
 @permission_required("user.view")
 def index():
-    try:
-        users = UserService.get_all()
-        response = UserResponseSchema(many=True)
-        
-        if not users:
-            return jsonify({
-                "message": "User not found.",
-                "status": 404
-            }), 404
-            
-        return jsonify(response.dump(users)), 200
+    users = UserService.get_all()
+    response = UserResponseSchema(many=True)
     
-    except Exception as e:
-        return jsonify({
-            "message": "Exception errors, Please try again.",
-            "status": 500,
-            "errors": str(e)
-        }), 500
+    if not users:
+        return jsonify(_error_response(status=404)), 404
+        
+    return jsonify(response.dump(users)), 200
 
 
 @user_bp.get("/detail/<int:user_id>")
 @jwt_required()
 @permission_required("user.detail")
 def detail(user_id: int):
-    
     response = UserResponseSchema()
+    user = UserService.get_by_id(user_id)
     
-    try:
-        user = UserService.get_by_id(user_id)
+    if not user:
+        return jsonify(_error_response(status=404, u_id=user_id)), 404
         
-        if not user:
-            return jsonify({
-                "message": f"User with ID: {user_id} was not found.",
-                "status": 404
-            }), 404
-            
-        return jsonify(response.dump(user)), 200
+    return jsonify(response.dump(user)), 200
         
-    except Exception as e:
-        return jsonify({
-            "message": "Exception errors, Please check and try again.",
-            "status": 500,
-            "errors": str(e)
-        }), 500
 
 @user_bp.post("/create")
-@jwt_required()
 @permission_required("user.create")
 def create():
     user_create_schema = UserCreateSchema()
     response = UserResponseSchema()
     try:
-        data = user_create_schema.load(
-            request.get_json(silent=True) or {}
-        )
+        data = user_create_schema.load(request.get_json())
         
         password = data.pop("password")
         role_id = data.pop("role_id", None)
-        
         data.pop("confirmation_password", None)
-        
         user = UserService.create(data, password, role_id)
         
-        return jsonify({
-            "message": "User created successfully.",
-            "data": response.dump(user),
-            "status": 201
-        }), 201
+        return jsonify(response.dump(user)), 201
         
     except ValidationError as err:
-        return jsonify({
-            "message": "Invalid or missing data fields.",
-            "errors": err.messages,
-            "status": 422
-        }), 422
-        
-    except Exception as e:
-        return jsonify({
-            "message": "Exception Error, Please check API and try again.",
-            "status": 500,
-            "errors": str(e)
-        }), 500
+        return jsonify(_error_response(status=422, error=err)), 422
         
 
 @user_bp.put("/edit/<int:user_id>")
-@jwt_required()
 @permission_required("user.edit")
 def edit(user_id: int):
     try:
         user = UserService.get_by_id(user_id)
+        if not user:
+            return jsonify(_error_response(status=404, u_id=user_id)), 404
         
         user_update_schema = UserUpdateSchema()
         response = UserResponseSchema()
@@ -117,47 +96,20 @@ def edit(user_id: int):
         
         new_user = UserService.update(user, data, password, role_id)
         
-        return jsonify({
-            "message": "User updated successfully.",
-            "data": response.dump(new_user),
-            "status": 200
-        }), 200
+        return jsonify(response.dump(new_user)), 200
         
     except ValidationError as err:
-        return jsonify({
-            "message": "Invalid or missing fields",
-            "errors": err.messages,
-            "status": 422
-        }), 422
-        
-    except Exception as e:
-        return jsonify({
-            "message": "Error",
-            "errors": str(e)
-        }), 500
+        return jsonify(_error_response(status=422, error=err)), 422
     
 
 @user_bp.delete("/delete/<int:user_id>")
-@jwt_required()
 @permission_required("user.delete")
 def delete(user_id: int):
-    try:
-        user = UserService.get_by_id(user_id)
-        if not user:
-            return jsonify({
-                "msg": f"User with ID: {user_id} was not found.",
-                "status": 404
-            }), 404
-
-        UserService.delete(user)
-
-        return jsonify({
-            "msg": "User deleted successfully",
-            "status": 200
-        }), 200
-        
-    except Exception as e:
-        return jsonify({
-            "message": "Exception error, Please check API and try again.",
-            "errors": str(e)
-        }), 500
+    user = UserService.get_by_id(user_id)
+    if not user:
+        return jsonify(_error_response(status=404, u_id=user_id)), 404
+    UserService.delete(user)
+    return jsonify({
+        "msg": "User deleted successfully",
+        "status": 200
+    }), 200

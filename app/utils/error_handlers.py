@@ -39,3 +39,12 @@ def register_errorhandlers(app):
             "status": 400,
             "path": request.path
         }), 400
+        
+    @app.errorhandler(422)
+    def handle_error_validations(error):
+        return jsonify({
+            "message": str(error),
+            "error": "Invalid or missing JSON payload",
+            "status": 422,
+            "path": request.path
+        }), 422
