@@ -32,7 +32,6 @@ def _error_response(
     return response
 
 @perm_bp.get("/")
-@jwt_required()
 @permission_required("permission.view")
 def index():
     try:
@@ -49,7 +48,6 @@ def index():
         
 
 @perm_bp.get("/detail/<int:perm_id>")
-@jwt_required()
 @permission_required("permission.detail")
 def detail(perm_id: int):
     
@@ -60,7 +58,6 @@ def detail(perm_id: int):
     return jsonify(response.dump(perm)), 200
 
 @perm_bp.post("/create")
-@jwt_required()
 @permission_required("permission.create")
 def create():
     try:
@@ -76,7 +73,6 @@ def create():
 
 
 @perm_bp.put("/edit/<int:perm_id>")
-@jwt_required()
 @permission_required("permission.edit")
 def edit(perm_id: int):
     schema = PermissionUpdateSchema(perm_id=perm_id)
@@ -99,7 +95,6 @@ def edit(perm_id: int):
     
 
 @perm_bp.delete("/delete/<int:perm_id>")
-@jwt_required()
 @permission_required("permission.delete")
 def delete(perm_id: int):
     perm = PermissionService.get_by_id(perm_id)

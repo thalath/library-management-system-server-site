@@ -10,7 +10,7 @@ from flask_jwt_extended import (jwt_required, create_access_token,
 
 from ..services import UserService
 from ..services import EmailOTPService
-from ..models import TokenBlocklist, Role
+from ..models import TokenBlocklist, Role, User
 from ..schemas import LoginSchema, ForgetPasswordSchema, ResetPasswordSchema, UserCreateSchema
 from ..repositories import filter_user_by_email, get_user_by_id
 from ..utils import generate_otp
@@ -75,11 +75,9 @@ def login():
     schema = LoginSchema()
     
     try:
-        data = schema.load(
-            request.get_json(silent=True) or {}
-        )
+        data = schema.load(request.get_json())
 
-        user = filter_user_by_email(data['email'])
+        user: User = filter_user_by_email(data['email'])
         
         if not user or not user.check_password(data['password']):
             return jsonify({
@@ -97,6 +95,7 @@ def login():
         refresh_token = create_refresh_token(identity=str(user.id))
         response = jsonify({
             "message": "Login successfully.",
+            "access_token": access_token,
             "status": 200
         })
             
@@ -125,9 +124,7 @@ def register():
     try:
         schema = UserCreateSchema()
         
-        data = schema.load(
-            request.get_json(silent=True) or {}
-        )
+        data = schema.load(request.get_json())
         
         password = data.pop("password", None)
         data.pop("confirmation_password", None)
@@ -136,15 +133,13 @@ def register():
         email = data.get("email")
         full_name = data.get("full_name")
 
-        default_role = Role.query.filter_by(name="User").first()
+        default_role: Role = Role.query.filter_by(name="User").first()
         default_role_id = default_role.id if default_role else None
         
         user = UserService.create(data, password, default_role_id)
 
         if not user:
-            return jsonify({
-                "message": "user not found."
-            }), 404
+            return jsonify({"message": "user not found."}), 404
         
         otp = generate_otp()
         EmailOTPService.send_otp(email, full_name, otp)
@@ -187,8 +182,6 @@ def register():
 
 @auth_bp.post("/forgot-password")
 def forgot_password():
-
-    otp = generate_otp()
 
     try:
         schema = ForgetPasswordSchema()

@@ -1,4 +1,6 @@
+import click
 from flask import Flask
+from flask.cli import with_appcontext
 from config import Config
 from extensions import db, jwt_manager, cors, migrate
 
@@ -39,7 +41,10 @@ def create_app(class_config: type[Config] = Config):
     register_errorhandlers(app)
     get_favicon(app)
     
-    with app.app_context():
+    @app.cli.command("cleanup-tokens")
+    @with_appcontext
+    def cleanup_tokens_command():
         cleanup_expired_tokens()
+        click.echo("Expired tokens cleaned up.")
 
     return app

@@ -36,7 +36,6 @@ def _failed_message(status, error: ValidationError = None, r_id=None):
     return response
 
 @role_bp.get("/")
-@jwt_required()
 @permission_required("role.view")
 def index():
     try:
@@ -52,7 +51,6 @@ def index():
         return jsonify(_failed_message(status=422, error=v_e)), 422
 
 @role_bp.get("detail/<int:role_id>")
-@jwt_required()
 @permission_required("role.detail")
 def detail(role_id: int):
     try:
@@ -67,7 +65,6 @@ def detail(role_id: int):
         return jsonify(_failed_message(status=422, error=v_e)), 422
 
 @role_bp.post("/create")
-@jwt_required()
 @permission_required("role.create")
 def create():
     try:
@@ -93,7 +90,6 @@ def create():
         return jsonify(_failed_message(status=422, error=v_e)), 422
 
 @role_bp.put("/edit/<int:role_id>")
-@jwt_required()
 @permission_required("role.edit")
 def edit(role_id: int):
     try:
@@ -119,7 +115,6 @@ def edit(role_id: int):
 
 
 @role_bp.delete("/delete/<int:role_id>")
-@jwt_required()
 @permission_required("role.delete")
 def delete(role_id: int):
 
