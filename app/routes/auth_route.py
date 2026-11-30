@@ -77,12 +77,15 @@ def login():
     try:
         data = schema.load(request.get_json())
 
-        user: User = filter_user_by_email(data['email'])
+        user = filter_user_by_email(data['email'])
+        password = data.get('password')
         
-        if not user or not user.check_password(data['password']):
+        if not user or not user.check_password(password):
             return jsonify({
                 "message": "Invalid Email or Password",
-                "status": 401
+                "email": user.email,
+                "password": data['password'],
+                "status": 401   
             }), 401
             
         if not user.is_active:
@@ -110,12 +113,6 @@ def login():
             "errors": v_e.messages,
             "status": 422
         }), 422
-    
-    except Exception as e:
-        return jsonify({
-            "message": "Exception error",
-            "errors": str(e)
-        }), 500
 
 
 @auth_bp.post("/register")
@@ -166,18 +163,11 @@ def register():
         return response, 201
     
     except ValidationError as err:
+        db.session.rollback()
         return jsonify({
             "message": "Invalid or missing fields.",
             "errors": err.messages
         }), 422
-
-    except Exception as e:
-        db.session.rollback()
-                
-        return jsonify({
-            "message": "Registration Failed, Please try again.",
-            "error": str(e)
-        }), 500
 
 
 @auth_bp.post("/forgot-password")
@@ -217,19 +207,11 @@ def forgot_password():
         return response, 200
     
     except ValidationError as err:
+        db.session.rollback()
         return jsonify({
             "message": "Invalid or missing fields.",
             "errors": err.messages
         }), 422
-        
-    except Exception as e:
-        db.session.rollback()
-        current_app.logger.exception("Cannot send OTP to Email")
-
-        return jsonify({
-            "message": "Internal Error accured.",
-            "errors": str(e)
-        }), 500
 
 @auth_bp.post("/reset-password")
 @jwt_required(locations=["headers"])
@@ -294,6 +276,7 @@ def logout():
                 refresh_jti = decoded_refresh["jti"]
                 db.session.add(TokenBlocklist(jti=refresh_jti, type="refresh"))
         except Exception:
+            db.session.rollback()
             pass
     db.session.commit()
     response = jsonify({"msg": "Successful logged out of all sessions."})

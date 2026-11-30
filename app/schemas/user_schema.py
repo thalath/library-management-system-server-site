@@ -122,7 +122,6 @@ class UserUpdateSchema(Schema):
         required=False,
         allow_none=True,
         validate=validate.Length(min=2, max=80),
-        
     )
     
     email = fields.Email(

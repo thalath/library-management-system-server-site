@@ -21,8 +21,7 @@ class PermissionCreateSchema(Schema):
     )
     
     description = fields.String(
-        required=False,
-        allow_none=True,
+        load_default="_",
         validate=validate.Length(max=120)
     )
     
@@ -76,7 +75,8 @@ class PermissionUpdateSchema(Schema):
     )
     
     module = fields.String(
-        load_default="General",
+        required=False,
+        allow_none=True,
         validate=validate.Length(max=70)
     )
     

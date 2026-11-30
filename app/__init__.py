@@ -42,8 +42,10 @@ def create_app(class_config: type[Config] = Config):
     get_favicon(app)
     
     @app.cli.command("cleanup-tokens")
+    @click.option("--dry-run", is_flag=True, help="Show how many tokens would be deleted without deleting them.")
     @with_appcontext
-    def cleanup_tokens_command():
+    def cleanup_tokens_command(dry_run):
+        """Remove expired access and refresh tokens from the blocklist."""
         cleanup_expired_tokens()
         click.echo("Expired tokens cleaned up.")
 

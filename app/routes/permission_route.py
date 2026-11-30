@@ -1,5 +1,5 @@
+from extensions import db
 from flask import Blueprint, jsonify, request
-from flask_jwt_extended import jwt_required
 from marshmallow import ValidationError
 
 from middleware.permission_extended import permission_required
@@ -69,6 +69,7 @@ def create():
         return jsonify(response.dump(perm)), 201
     
     except ValidationError as v_e:
+        db.session.rollback()
         return jsonify(_error_response(status=422, error=v_e)), 422
 
 
@@ -80,17 +81,16 @@ def edit(perm_id: int):
     
     try:
         perm = PermissionService.get_by_id(perm_id)
-        data = schema.load(
-            request.get_json(silent=True) or {}
-        )
 
         if not perm:
-            return jsonify(_error_response(status=404, p_id=404)), 404
+            return jsonify(_error_response(status=404, p_id=perm_id)), 404
+        data = schema.load(request.get_json())
             
         new_perm = PermissionService.update(perm, data)
         return jsonify(response.dump(new_perm)), 200
     
     except ValidationError as err:
+        db.session.rollback()
         return jsonify(_error_response(status=422, error=err)), 422
     
 

@@ -48,6 +48,7 @@ def index():
         return jsonify(response.dump(roles)), 200
     
     except ValidationError as v_e:
+        db.session.rollback()
         return jsonify(_failed_message(status=422, error=v_e)), 422
 
 @role_bp.get("detail/<int:role_id>")
@@ -62,6 +63,7 @@ def detail(role_id: int):
         return jsonify(role_response_schema.dump(role)), 200
     
     except ValidationError as v_e:
+        db.session.rollback()
         return jsonify(_failed_message(status=422, error=v_e)), 422
 
 @role_bp.post("/create")
@@ -87,6 +89,7 @@ def create():
         return jsonify(response_schema.dump(role)), 201
     
     except ValidationError as v_e:
+        db.session.rollback()
         return jsonify(_failed_message(status=422, error=v_e)), 422
 
 @role_bp.put("/edit/<int:role_id>")
@@ -99,7 +102,7 @@ def edit(role_id: int):
             return jsonify(_failed_message(status=404)), 404
         response = RoleResponseSchema()
         
-        schema = RoleUpdateSchema()
+        schema = RoleUpdateSchema(role_id=role_id)
         data = schema.load(
             request.get_json()
         )
@@ -111,6 +114,7 @@ def edit(role_id: int):
         return jsonify(response.dump(updated_role)), 200
         
     except ValidationError as v_e:
+        db.session.rollback()
         return jsonify(_failed_message(status=422, error=v_e)), 422
 
 
@@ -120,7 +124,7 @@ def delete(role_id: int):
 
     role = get_role_by_id(role_id)
     if not role:
-        return jsonify(_failed_message(status=404)), 404
+        return jsonify(_failed_message(status=404, r_id=role_id)), 404
         
     RoleService.delete(role)
     return jsonify({

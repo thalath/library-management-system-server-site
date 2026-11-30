@@ -2,6 +2,7 @@ from flask import Blueprint, jsonify, request
 from flask_jwt_extended import jwt_required
 from marshmallow import ValidationError
 
+from extensions import db
 from ..services import UserService
 from ..schemas import UserCreateSchema, UserUpdateSchema, UserResponseSchema
 from middleware.permission_extended import permission_required
@@ -72,6 +73,7 @@ def create():
         return jsonify(response.dump(user)), 201
         
     except ValidationError as err:
+        db.session.rollback()
         return jsonify(_error_response(status=422, error=err)), 422
         
 
@@ -83,7 +85,7 @@ def edit(user_id: int):
         if not user:
             return jsonify(_error_response(status=404, u_id=user_id)), 404
         
-        user_update_schema = UserUpdateSchema()
+        user_update_schema = UserUpdateSchema(user_id=user_id)
         response = UserResponseSchema()
         
         data = user_update_schema.load(
@@ -99,6 +101,7 @@ def edit(user_id: int):
         return jsonify(response.dump(new_user)), 200
         
     except ValidationError as err:
+        db.session.rollback()
         return jsonify(_error_response(status=422, error=err)), 422
     
 

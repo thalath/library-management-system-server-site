@@ -123,4 +123,4 @@ class RoleResponseSchema(Schema):
         return [perm.name for perm in obj.permissions]
     
     def get_users(self, obj):
-        return [{"full_name": user.full_name, "email": user.email} for user in obj.users]
+        return [user.email for user in obj.users]
