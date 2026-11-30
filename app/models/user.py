@@ -1,7 +1,9 @@
 from extensions import db
-from datetime import datetime
+from datetime import datetime, timezone
 from werkzeug.security import generate_password_hash, check_password_hash
 from app.models.associations import user_roles
+
+NOW = datetime.now(timezone.utc)
 
 class User(db.Model):
     __tablename__ = "users"
@@ -19,8 +21,17 @@ class User(db.Model):
         nullable=False,
     )
 
-    created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
-    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
+    created_at = db.Column(
+        db.DateTime(timezone=True),
+        default=NOW,
+        nullable=False
+    )
+    updated_at = db.Column(
+        db.DateTime(timezone=True),
+        default=lambda: NOW,
+        onupdate=lambda: NOW,
+        nullable=False
+    )
 
     roles = db.relationship("Role", secondary=user_roles, back_populates="users")
 
