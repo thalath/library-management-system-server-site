@@ -48,3 +48,11 @@ def register_errorhandlers(app):
             "status": 422,
             "path": request.path
         }), 422
+
+    @app.errorhandler(403)
+    def handle_error_forbidden(error):
+        return jsonify({
+            "meessage": "You do not have permission to perform this action.",
+            "error": error,
+            "path": request.path
+        }), 403
