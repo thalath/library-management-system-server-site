@@ -3,7 +3,6 @@ from datetime import datetime, timezone
 from werkzeug.security import generate_password_hash, check_password_hash
 from app.models.associations import user_roles
 
-NOW = datetime.now(timezone.utc)
 
 class User(db.Model):
     __tablename__ = "users"
@@ -23,13 +22,13 @@ class User(db.Model):
 
     created_at = db.Column(
         db.DateTime(timezone=True),
-        default=NOW,
+        default=lambda: datetime.now(timezone.utc),
         nullable=False
     )
     updated_at = db.Column(
         db.DateTime(timezone=True),
-        default=lambda: NOW,
-        onupdate=lambda: NOW,
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
         nullable=False
     )
 
@@ -54,7 +53,7 @@ class User(db.Model):
             for perm in role.permissions
         }
 
-    def has_permissiosn_codes(self, permission_codes: str) -> bool:
+    def has_permission_codes(self, permission_codes: str) -> bool:
         return permission_codes in self.get_permission_codes()
 
     def __repr__(self) -> str:

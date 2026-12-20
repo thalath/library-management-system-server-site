@@ -32,9 +32,8 @@ class RoleService:
         if "description" in data:
             role.description=data['description']
         
-        if permission_ids:
-            permissions = filter_permissions_by_id(permission_ids or [])
-            
+        if permission_ids is not None:
+            permissions = filter_permissions_by_id(permission_ids)
             role.permissions = permissions
 
         db.session.commit()

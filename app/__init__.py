@@ -7,7 +7,7 @@ from extensions import db, jwt_manager, cors, migrate
 from .utils import register_errorhandlers, get_favicon
 from .models import (
     Permission, User, EmailOTP, Role, TokenBlocklist,
-    cleanup_expired_tokens, check_if_token_revoked
+    cleanup_expired_tokens
 )
 
 from .routes import auth_bp, user_bp, role_bp, perm_bp
@@ -24,19 +24,11 @@ def create_app(class_config: type[Config] = Config):
         resources={r"/*": {"origins": app.config["FRONTEND_URL"]}},
         supports_credentials=True
     )
-    
-    check_if_token_revoked
 
     app.register_blueprint(user_bp)
     app.register_blueprint(role_bp)
     app.register_blueprint(perm_bp)
     app.register_blueprint(auth_bp)
-
-    User
-    Permission
-    Role
-    TokenBlocklist
-    EmailOTP
 
     register_errorhandlers(app)
     get_favicon(app)
@@ -46,7 +38,10 @@ def create_app(class_config: type[Config] = Config):
     @with_appcontext
     def cleanup_tokens_command(dry_run):
         """Remove expired access and refresh tokens from the blocklist."""
-        cleanup_expired_tokens()
-        click.echo("Expired tokens cleaned up.")
+        count = cleanup_expired_tokens(dry_run=dry_run)
+        if dry_run:
+            click.echo(f"{count} expired tokens would be deleted.")
+        else:
+            click.echo(f"{count} expired tokens cleaned up.")
 
     return app

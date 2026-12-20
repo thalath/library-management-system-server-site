@@ -1,5 +1,5 @@
 import smtplib
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import List, Optional
 
 from flask import current_app
@@ -17,6 +17,7 @@ class EmailOTPService:
     def get_all_email_otp() -> List[EmailOTP]:
         return EmailOTP.query.order_by(EmailOTP.id.desc()).all()
 
+    @staticmethod
     def get_email_otp_by_id(otp_id: int) -> Optional[EmailOTP]:
         return db.session.get(EmailOTP, otp_id)
     
@@ -29,7 +30,7 @@ class EmailOTPService:
     ) -> Optional[EmailOTP]:
         email_otp = EmailOTP(
             purpose = purpose,
-            expired_at = datetime.utcnow() + timedelta(minutes=minutes),
+            expired_at = datetime.now(timezone.utc) + timedelta(minutes=minutes),
             attempts = 0,
             is_used = False,
         )
@@ -58,7 +59,11 @@ class EmailOTPService:
         if not verification:
             return None
         
-        if verification.expired_at < datetime.utcnow():
+        expired_at = verification.expired_at
+        if expired_at.tzinfo is None:
+            expired_at = expired_at.replace(tzinfo=timezone.utc)
+
+        if expired_at < datetime.now(timezone.utc):
             return None
         
         if verification.attempts >= 5:
@@ -79,7 +84,7 @@ class EmailOTPService:
 
     # ================== Send OTP to email =======================
     @staticmethod
-    def send_otp(receiver_email, full_name, otp):
+    def send_otp(receiver_email, full_name, otp, minutes: int = 10):
         sender_email = current_app.config["MAIL_USERNAME"]
         sender_password = current_app.config["MAIL_PASSWORD"]
 
@@ -98,7 +103,7 @@ Your verification code is:
 
 {otp}
 
-This code expired in 5 minutes.
+This code expires in {minutes} minutes.
 
 if you did not request this code, Please ignore this email.
 
@@ -115,8 +120,9 @@ Library Management System
                 timeout=20
             ) as server:
                 server.ehlo()
-                server.starttls()
-                server.ehlo()
+                if current_app.config.get("MAIL_USE_TLS"):
+                    server.starttls()
+                    server.ehlo()
 
                 server.login(sender_email, sender_password)
                 server.send_message(message)

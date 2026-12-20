@@ -28,7 +28,7 @@ class PermissionCreateSchema(Schema):
     @pre_load
     def normalize_data(self, data, **kwargs):
         if not isinstance(data, dict):
-            return
+            return data
         
         data =data.copy()
 
@@ -83,13 +83,13 @@ class PermissionUpdateSchema(Schema):
     description = fields.String(
         required=False,
         allow_none=True,
-        validate=validate.Length(max=1200)
+        validate=validate.Length(max=200)
     )
     
     @pre_load
     def normalize_data(self, data, **kwargs):
         if not isinstance(data, dict):
-            return
+            return data
         
         data = data.copy()
 

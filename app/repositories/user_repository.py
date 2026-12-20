@@ -2,7 +2,7 @@ from ..models import User
 from extensions import db
 
 def get_user_by_id(user_id: int):
-    return User.query.get(user_id)
+    return db.session.get(User, user_id)
 
 def filter_user_by_email(email):
     return User.query.filter_by(email=email).first()

@@ -6,6 +6,6 @@ def get_favicon(app):
         return send_from_directory(
             app.static_folder,
             "favicon.png",
-            mimetype="image\png"
+            mimetype="image/png"
         )
 

@@ -1,27 +1,27 @@
+from sqlalchemy import func
 from marshmallow import Schema, fields, validate, ValidationError, validates, validates_schema, pre_load
 from ..models.user import User
 from ..repositories import filter_user_by_email, filter_user_by_username, get_role_by_id
-import re
+from .validators import strong_password
 
 
-# ============== password helpers ====================
-def strong_password(value):
-    password = value or ""
-    
-    if len(password) < 8:
-        raise ValidationError("Password must contain at least 8 characters.")
-    
-    if not re.search(r"[a-z]", password):
-        raise ValidationError("Password must contain at least one lowercase character.")
-    
-    if not re.search(r"[A-Z]", password):
-        raise ValidationError("Password must contain at least one uppercase character.")
-    
-    if not re.search(r"[0-9]", password):
-        raise ValidationError("Password must contain at least one digit.")
-    
-    if not re.search(r"[^A-Za-z0-9\s]", password):
-        raise ValidationError("Password must contain at least one special character.")
+def _normalize_user_payload(data):
+    """Trim and normalize user string fields on input."""
+    if not isinstance(data, dict):
+        return data
+
+    data = data.copy()
+
+    if isinstance(data.get("username"), str):
+        data["username"] = data["username"].strip().lower()
+
+    if isinstance(data.get("email"), str):
+        data["email"] = data["email"].strip().lower()
+
+    if isinstance(data.get("full_name"), str):
+        data["full_name"] = data["full_name"].strip()
+
+    return data
 
 
 class UserCreateSchema(Schema):
@@ -43,10 +43,7 @@ class UserCreateSchema(Schema):
     password = fields.String(
         required=True,
         load_only=True,
-        validate=[
-            validate.Length(min=8),
-            strong_password
-        ]
+        validate=[strong_password]
     )
     
     confirmation_password = fields.String(
@@ -65,21 +62,7 @@ class UserCreateSchema(Schema):
     
     @pre_load
     def normalize_data(self, data, **kwargs):
-        if not isinstance(data, dict):
-            return data
-        
-        data = data.copy()
-        
-        if isinstance(data.get("username"), str):
-            data['username'] = data["username"].strip().lower()
-            
-        if isinstance(data.get("email"), str):
-            data["email"] = data["email"].strip().lower()
-
-        if isinstance(data.get("full_name"), str):
-            data["full_name"] = data['full_name'].strip()
-
-        return data
+        return _normalize_user_payload(data)
     
     
     @validates_schema
@@ -144,10 +127,17 @@ class UserUpdateSchema(Schema):
         allow_none=True
     )
     
+    @pre_load
+    def normalize_data(self, data, **kwargs):
+        return _normalize_user_payload(data)
+
     @validates("username")
     def validate_username(self, value, **kwargs):
+        if value is None:
+            return
+
         existing_user = User.query.filter(
-            User.username == value,
+            func.lower(User.username) == value.lower(),
             User.id != self.user_id
         ).first()
         
@@ -156,9 +146,11 @@ class UserUpdateSchema(Schema):
         
     @validates("email")
     def validate_email(self, value, **kwargs):
-        
+        if value is None:
+            return
+
         existing_user = User.query.filter(
-            User.email == value,
+            func.lower(User.email) == value.lower(),
             User.id != self.user_id
         ).first()
 

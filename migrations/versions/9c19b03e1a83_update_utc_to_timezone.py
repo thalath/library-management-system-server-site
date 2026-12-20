@@ -42,7 +42,7 @@ def upgrade():
                type_=sa.DateTime(timezone=True),
                existing_nullable=False)
         batch_op.drop_index(batch_op.f('ix_token_blocklist_jti'))
-        batch_op.create_unique_constraint(None, ['jti'])
+        batch_op.create_unique_constraint('uq_token_blocklist_jti', ['jti'])
 
     with op.batch_alter_table('users', schema=None) as batch_op:
         batch_op.alter_column('created_at',
@@ -70,10 +70,7 @@ def downgrade():
                existing_nullable=False)
 
     with op.batch_alter_table('token_blocklist', schema=None) as batch_op:
-        # WARNING: constraint name is None; this directive will fail as
-        # rendered.  Add a name, or use a naming convention; see
-        # https://alembic.sqlalchemy.org/en/latest/naming.html
-        batch_op.drop_constraint(None, type_='unique')
+        batch_op.drop_constraint('uq_token_blocklist_jti', type_='unique')
         batch_op.create_index(batch_op.f('ix_token_blocklist_jti'), ['jti'], unique=False)
         batch_op.alter_column('created_at',
                existing_type=sa.DateTime(timezone=True),

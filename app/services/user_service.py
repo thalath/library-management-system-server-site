@@ -20,38 +20,46 @@ class UserService:
         
         if role_id:
             role = get_role_by_id(role_id)
-            
-            user.roles.append(role)
+            if role:
+                user.roles.append(role)
             
         add_user(user)
         return user
             
 
     @staticmethod
-    def update(user: User, data: dict = {}, password: Optional[str] = None, role_id: Optional[int] = None) -> User:
-                
-        if "username" in data:
+    def update(
+        user: User,
+        data: Optional[dict] = None,
+        password: Optional[str] = None,
+        role_id: Optional[int] = None
+    ) -> User:
+        data = data or {}
+
+        if data.get("username") is not None:
             user.username = data["username"]
-        
-        if "full_name" in data:
+
+        if data.get("full_name") is not None:
             user.full_name = data["full_name"]
-            
-        
-        if "is_active" in data:
-            user.is_active = data.get("is_active")
-            
-        if "is_verified" in data:
-            user.is_verified = data.get("is_verified")
+
+        if data.get("email") is not None:
+            user.email = data["email"]
+
+        if data.get("is_active") is not None:
+            user.is_active = data["is_active"]
+
+        if data.get("is_verified") is not None:
+            user.is_verified = data["is_verified"]
 
         if password:
             user.set_password(password)
 
-        if "role_id" in data:
-            role_id = data["role_id"]
-            
-            if role_id is None:
-                role = get_role_by_id(role_id)
-                user.roles = [role]
+        effective_role_id = data["role_id"] if "role_id" in data else role_id
+        if effective_role_id is not None:
+            role = get_role_by_id(effective_role_id)
+            user.roles = [role] if role else []
+        elif "role_id" in data:
+            user.roles = []
 
         db.session.commit()
         return user

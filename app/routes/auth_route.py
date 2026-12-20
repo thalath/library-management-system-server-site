@@ -8,9 +8,8 @@ from flask_jwt_extended import (jwt_required, create_access_token,
                                 decode_token, get_jwt, set_access_cookies,
                                 set_refresh_cookies, unset_jwt_cookies)
 
-from ..services import UserService
-from ..services import EmailOTPService
-from ..models import TokenBlocklist, Role, User
+from ..services import UserService, EmailOTPService
+from ..models import TokenBlocklist, Role
 from ..schemas import LoginSchema, ForgetPasswordSchema, ResetPasswordSchema, UserCreateSchema
 from ..repositories import filter_user_by_email, get_user_by_id
 from ..utils import generate_otp
@@ -22,12 +21,16 @@ auth_bp = Blueprint("auth", __name__, url_prefix="/auth")
 @jwt_required()
 def email_verification():
     
-    data = request.get_json()
+    data = request.get_json(silent=True) or {}
     claim = get_jwt()
 
     try:
-        
         otp = data.get("otp")
+        if not otp or not isinstance(otp, str):
+            return jsonify({
+                "message": "OTP is required."
+            }), 400
+
         user_id = int(get_jwt_identity())
         
         user = UserService.get_by_id(user_id)
@@ -83,9 +86,7 @@ def login():
         if not user or not user.check_password(password):
             return jsonify({
                 "message": "Invalid Email or Password",
-                "email": user.email,
-                "password": data['password'],
-                "status": 401   
+                "status": 401
             }), 401
             
         if not user.is_active:
@@ -135,17 +136,14 @@ def register():
         
         user = UserService.create(data, password, default_role_id)
 
-        if not user:
-            return jsonify({"message": "user not found."}), 404
-        
         otp = generate_otp()
-        EmailOTPService.send_otp(email, full_name, otp)
         EmailOTPService.create_otp(
             user_id=user.id,
             otp=otp,
             minutes=5
         )
-        
+        sent = EmailOTPService.send_otp(email, full_name, otp, minutes=5)
+
         verification_token = create_access_token(
             identity=str(user.id),
             additional_claims={
@@ -153,9 +151,14 @@ def register():
             },
             expires_delta=timedelta(minutes=5)
         )
-        
+
+        message = (
+            "Registered successfully. Please verify your email using the OTP sent to your inbox."
+            if sent
+            else "Registered successfully, but failed to send verification email. Please try again."
+        )
         response = jsonify({
-            "message": "Registered successfully, Please try again",
+            "message": message,
             "status": 201
         })
     
@@ -193,14 +196,12 @@ def forgot_password():
             expires_delta=timedelta(minutes=5)
         )
         
-        reset_url = (
-            f"{current_app.config["FRONTEND_URL"]}"
-            f"/reset-password?token={token}"
-        )
-        
+        frontend_url = current_app.config["FRONTEND_URL"] or ""
+        reset_url = f"{frontend_url}/reset-password?token={token}"
+
         response = jsonify({
-            "message": "OTP was sent, Please verify your OTP.",
-            "info": "Temperary access token was created,",
+            "message": "Password reset link generated.",
+            "info": "Temporary access token was created.",
             "reset_url": reset_url
         })
         
@@ -222,7 +223,7 @@ def reset_password():
     
     if claims.get("purpose") != "forget_password":
         return jsonify({
-            "message": "Invalid passwor reset token"
+            "message": "Invalid password reset token"
         }), 403
     try:
             
@@ -234,7 +235,12 @@ def reset_password():
         data.pop("confirmation_password", None)
     
         user = get_user_by_id(user_id)
-        UserService.update(user=user,password=new_password)
+        if not user:
+            return jsonify({
+                "message": "User not found."
+            }), 404
+
+        UserService.update(user=user, password=new_password)
         return jsonify({
             "message": "password reset successfully."
         }), 200
@@ -275,9 +281,8 @@ def logout():
             if decoded_refresh.get("type") == "refresh":
                 refresh_jti = decoded_refresh["jti"]
                 db.session.add(TokenBlocklist(jti=refresh_jti, type="refresh"))
-        except Exception:
-            db.session.rollback()
-            pass
+        except Exception as exc:
+            current_app.logger.warning("Failed to decode refresh token on logout: %s", exc)
     db.session.commit()
     response = jsonify({"msg": "Successful logged out of all sessions."})
     unset_jwt_cookies(response)

@@ -23,7 +23,7 @@ class RoleCreateSchema(Schema):
     @pre_load
     def normalize_data(self, data, **kwargs):
         if not isinstance(data, dict):
-            return
+            return data
         
         data = data.copy()
         
@@ -71,7 +71,7 @@ class RoleUpdateSchema(Schema):
     @pre_load
     def normalize_data(self, data, **kwargs):
         if not isinstance(data, dict):
-            return
+            return data
         data = data.copy()
 
         if isinstance(data.get("name"), str):
@@ -86,7 +86,7 @@ class RoleUpdateSchema(Schema):
             return
         
         if len(value) != len(set(value)):
-            raise ValidationError("Dumplicate permission IDs was not allowed.")
+            raise ValidationError("Duplicate permission IDs are not allowed.")
         
         permissions = filter_permissions_by_id(value)
 

@@ -2,7 +2,7 @@ from extensions import db
 from ..models import Permission
 
 def get_permission_by_id(perm_id: int):
-    return Permission.query.get(perm_id)
+    return db.session.get(Permission, perm_id)
 
 def get_all_permissions():
     return Permission.query.all()

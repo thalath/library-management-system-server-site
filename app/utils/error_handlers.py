@@ -1,4 +1,37 @@
 from flask import request, jsonify
+from marshmallow import ValidationError
+
+
+def build_error_response(
+    status: int,
+    resource: str = "Resource",
+    resource_id: int | None = None,
+    error: ValidationError | None = None,
+) -> dict:
+    """Build a standardized JSON error payload for 404 and 422 route responses."""
+    if status == 404:
+        return {
+            "message": (
+                f"{resource} with id {resource_id} was not found."
+                if resource_id is not None
+                else f"{resource} not found"
+            ),
+            "error": "file not found.",
+            "status": 404,
+            "path": request.path,
+        }
+    if status == 422:
+        return {
+            "message": "Invalid or missing JSON payload.",
+            "error": error.messages if error else "Invalid JSON payload.",
+            "status": 422,
+            "path": request.path,
+        }
+    return {
+        "message": "Request failed.",
+        "status": status,
+        "path": request.path,
+    }
 
 
 def register_errorhandlers(app):
@@ -6,7 +39,7 @@ def register_errorhandlers(app):
     @app.errorhandler(404)
     def handle_error_not_found(error):
         return jsonify({
-            "messages": "This URL endpoint not found, Please check spelling and try again.",
+            "message": "This URL endpoint not found, Please check spelling and try again.",
             "error": error.description,
             "status": 404,
             "path": request.path,
@@ -61,7 +94,8 @@ def register_errorhandlers(app):
     @app.errorhandler(403)
     def handle_error_forbidden(error):
         return jsonify({
-            "meessage": "You do not have permission to perform this action.",
+            "message": "You do not have permission to perform this action.",
             "error": error.description,
+            "status": 403,
             "path": request.path
         }), 403

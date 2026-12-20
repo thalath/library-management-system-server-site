@@ -5,46 +5,21 @@ from marshmallow import ValidationError
 from middleware.permission_extended import permission_required
 from ..services import PermissionService
 from ..schemas import PermissionResponseSchema, PermissionCreateSchema, PermissionUpdateSchema
+from ..utils import build_error_response
 
 perm_bp = Blueprint("permissions", __name__, url_prefix="/permissions")
 
-# ================ error response helpers ===================
-def _error_response(
-    status: int,
-    p_id: int=None,
-    error: ValidationError = None
-):
-    response = {}
-    if status == 404:
-        response = {
-            "message": f"Permission with id {p_id} was not found." if p_id else "Permission not found",
-            "error": "file not found.",
-            "status": status,
-            "path": request.path
-        }
-    if status == 422:
-        response = {
-            "message": "Invalid or missing JSON payload.",
-            "error": error.messages if error else "Invalid JSON payload.",
-            "status": 422,
-            "path": request.path
-        }
-    return response
 
 @perm_bp.get("/")
 @permission_required("permission.view")
 def index():
-    try:
-        perms = PermissionService.get_all()
-        response = PermissionResponseSchema(many=True)
-        
-        if not perms:
-            return jsonify(_error_response(status=404)), 404
-            
-        return jsonify(response.dump(perms)), 200
-    
-    except ValidationError as v_e:
-        return jsonify(_error_response(status=422, error=v_e)), 422
+    perms = PermissionService.get_all()
+    response = PermissionResponseSchema(many=True)
+
+    if not perms:
+        return jsonify(build_error_response(status=404, resource="Permission")), 404
+
+    return jsonify(response.dump(perms)), 200
         
 
 @perm_bp.get("/detail/<int:perm_id>")
@@ -54,7 +29,7 @@ def detail(perm_id: int):
     perm = PermissionService.get_by_id(perm_id)
     response = PermissionResponseSchema()
     if perm is None:
-        return jsonify(_error_response(status=404, p_id=perm_id)), 404
+        return jsonify(build_error_response(status=404, resource="Permission", resource_id=perm_id)), 404
     return jsonify(response.dump(perm)), 200
 
 @perm_bp.post("/create")
@@ -70,7 +45,7 @@ def create():
     
     except ValidationError as v_e:
         db.session.rollback()
-        return jsonify(_error_response(status=422, error=v_e)), 422
+        return jsonify(build_error_response(status=422, error=v_e)), 422
 
 
 @perm_bp.put("/edit/<int:perm_id>")
@@ -83,7 +58,7 @@ def edit(perm_id: int):
         perm = PermissionService.get_by_id(perm_id)
 
         if not perm:
-            return jsonify(_error_response(status=404, p_id=perm_id)), 404
+            return jsonify(build_error_response(status=404, resource="Permission", resource_id=perm_id)), 404
         data = schema.load(request.get_json())
             
         new_perm = PermissionService.update(perm, data)
@@ -91,7 +66,7 @@ def edit(perm_id: int):
     
     except ValidationError as err:
         db.session.rollback()
-        return jsonify(_error_response(status=422, error=err)), 422
+        return jsonify(build_error_response(status=422, error=err)), 422
     
 
 @perm_bp.delete("/delete/<int:perm_id>")
@@ -99,7 +74,7 @@ def edit(perm_id: int):
 def delete(perm_id: int):
     perm = PermissionService.get_by_id(perm_id)
     if not perm:
-        return jsonify(_error_response(status=404, p_id=perm_id)), 404
+        return jsonify(build_error_response(status=404, resource="Permission", resource_id=perm_id)), 404
 
     PermissionService.delete(perm)
     return jsonify({
